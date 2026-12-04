@@ -35,6 +35,16 @@ jobs:
         run: |
           python3 aws/deploy.py package --output "$RUNNER_TEMP/report-stack.json"
           python3 aws/deploy.py smoke --template "$RUNNER_TEMP/report-stack.json"
+      - name: Debug OIDC claims
+        run: |
+          python3 - <<'EOF'
+          import os, json, urllib.request, base64
+          req = urllib.request.Request(os.environ['ACTIONS_ID_TOKEN_REQUEST_URL'] + '&audience=sts.amazonaws.com', headers={'Authorization': 'bearer ' + os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']})
+          token = json.load(urllib.request.urlopen(req))['value']
+          payload = token.split('.')[1]
+          payload += '=' * (-len(payload) % 4)
+          print(json.dumps(json.loads(base64.urlsafe_b64decode(payload)), indent=2))
+          EOF
       - name: Assume this repository's AWS role
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6
         with:
